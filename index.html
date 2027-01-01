@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<title>Travel Logbook</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#faf9f5" />
+<meta name="robots" content="noindex, nofollow" />
+
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Logbook" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+<link rel="icon" href="icons/icon.svg" />
+<link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+<script src="js/appearance.js"></script>
+<link rel="stylesheet" href="css/leaflet.css" />
+<link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="css/experience.css" />
+<link rel="stylesheet" href="css/places.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#trips"><img src="icons/icon.svg" alt="" width="38" height="38">Travel Logbook</a>
+      <nav aria-label="Main">
+        <a href="#trips"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#map"/></svg> My trips</a>
+        <a href="#photos"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#images"/></svg> Photos</a>
+        <a href="#expenses"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#wallet"/></svg> Expenses</a>
+        <a href="#stats"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#globe"/></svg> Map &amp; stats</a>
+      </nav>
+      <div class="tools">
+        <span id="storageStatus" role="status">Saved locally</span>
+        <button id="installApp" aria-label="Install app" hidden>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          Install
+        </button>
+        <button id="appearanceToggle" aria-label="Appearance" title="Appearance" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16c-1 1-1 4-2 5 7 1 10-2 8-5s-5-1-6 0Zm4-2L18 3c2-2 5 1 3 3L10 16"/></svg>
+        </button>
+        <button id="accountToggle" class="icon-btn" aria-label="Account and sign-in" title="Account and sign-in" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.4"/><path d="M5 19c2-6 12-6 14 0"/></svg></button>
+        <button id="settingsToggle" class="icon-btn" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#settings"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" tabindex="-1">
+    <section id="tripPanel">
+      <div class="hero">
+        <a class="hero-map" href="#stats"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#globe"/></svg> Travel map <svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-right"/></svg></a>
+        <h1>Where to next?</h1>
+        <p>Keep your photos, routes and expenses together, even offline.</p>
+        <div class="actions">
+          <button class="primary" id="newTrip"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#plus"/></svg> New trip</button>
+          <button id="importTrip"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#upload"/></svg> Import trip</button>
+        </div>
+      </div>
+      <a id="yearReview" class="hidden"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#globe"/></svg><span></span><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-right"/></svg></a>
+      <div class="section-head">
+        <h2 id="listHeading">Sample trips</h2>
+        <button type="button" id="editTrips" aria-controls="tripList tripSelection" hidden>Edit</button>
+        <div class="actions">
+          <label class="search hidden" id="tripSearchBox"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#search"/></svg> <input type="search" id="tripSearch" aria-label="Search trips" placeholder="Search trips"></label>
+          <div class="view-switch" role="group" aria-label="Trip layout">
+            <button class="icon-btn" data-view="grid" aria-label="Grid view" title="Grid view" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#layout-grid"/></svg></button>
+            <button class="icon-btn" data-view="list" aria-label="List view" title="List view" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#list"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div id="tripSelection" role="group" aria-label="Selected trips" hidden>
+        <strong id="selectionCount" role="status"></strong>
+        <button id="moveEarlier">← Move earlier</button>
+        <button id="moveLater">Move later →</button>
+        <button id="deleteSelected" class="danger">Delete trip</button>
+        <button id="clearSelection">Clear</button>
+      </div>
+      <div id="tripList" class="trip-grid"></div>
+      <div id="sampleHint" class="footnote"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#compass"/></svg> Open a sample trip to explore the logbook.</div>
+    </section>
+
+    <section id="entrySection" class="hidden">
+      <div class="section-head trip-toolbar">
+        <a class="back" href="#trips"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-left"/></svg> My trips</a>
+        <div class="actions" id="tripActions">
+          <button id="tripDetailsToggle"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#pencil"/></svg> Edit trip</button>
+          <button id="shareBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#share-2"/></svg> Share &amp; export</button>
+          <button id="removeTrip" class="icon-btn danger" title="Delete trip" aria-label="Delete trip"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#trash-2"/></svg></button>
+        </div>
+        <div class="actions hidden" id="sampleActions">
+          <span class="badge">Sample trip</span><button id="copyTrip"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#plus"/></svg> Save a copy</button>
+        </div>
+      </div>
+      <div id="tripCover" class="trip-cover">
+        <h1 id="currentTripName"></h1>
+        <div id="tripMeta"></div>
+      </div>
+      <div class="section-head journey-head">
+        <div id="tripTabs" class="subnav"></div>
+        <button id="addEntry" class="primary" aria-label="Add entry"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#plus"/></svg><span>Add entry</span></button>
+      </div>
+      <p class="hint" id="sampleEdit">Adding your first entry saves a personal copy of this sample.</p>
+      <section id="planner" class="hidden">
+        <p id="planSample" class="hint">Your first plan saves a personal copy of this sample.</p>
+        <div id="planBody">
+          <form id="planForm">
+            <label>Type<select id="planKind"><option value="stop">Stop or idea</option><option value="task">Checklist</option></select></label>
+            <label>What’s planned?<input id="planText" required maxlength="180" placeholder="Visit a temple"></label>
+            <label id="planWhen">Date (optional)<input id="planDay" type="date"></label>
+            <button class="primary" id="planSubmit">Add</button>
+            <button type="button" id="planCancel" hidden>Cancel</button>
+          </form>
+          <div class="section-head">
+            <span class="hint" id="planCount" aria-live="polite"></span>
+            <button id="planExport">Export calendar</button>
+          </div>
+          <div id="planItems"></div>
+        </div>
+      </section>
+      <div id="dayStrip" aria-label="Add an entry on a trip date"></div>
+      <div id="collectionTools" class="actions hidden"><button id="collectionAdd"></button></div>
+      <div id="timeline">
+        <div class="section-head trail-head">
+          <button id="tagsToggle" aria-controls="tagShelf" aria-expanded="true">Journey tags</button>
+          <button id="importPhone"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#images"/></svg> Import photos</button>
+        </div>
+        <div id="tagShelf" class="hidden">
+          <div id="tagScroll"><div id="tagRail"></div></div>
+          <div class="section-head">
+            <span class="hint">Tap a tag to flip it</span>
+            <div>
+              <button id="pauseTags" aria-pressed="false">Pause motion</button>
+              <button id="prevTags" aria-label="Earlier entries">←</button>
+              <button id="nextTags" aria-label="Later entries">→</button>
+            </div>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="search"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#search"/></svg><input type="search" id="entrySearch" placeholder="Search entries" aria-label="Search entries"></label>
+          <select id="entryFilter" aria-label="Filter entries">
+            <option value="">All entries</option>
+            <option value="visit">Visits</option>
+            <option value="activity">Activities</option>
+            <option value="transit">Transit</option>
+            <option value="local">Local rides</option>
+            <option value="stay">Lodging</option>
+            <option value="draft">To review</option>
+          </select>
+          <select id="entryOrder" aria-label="Entry order">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
+        <div id="entryTimeline"></div>
+      </div>
+    </section>
+    <section id="collection" class="hidden">
+      <div id="collectionHead" class="section-head">
+        <h1></h1><select id="tripFilter" aria-label="Filter by trip"></select>
+      </div>
+      <div id="photoViews" hidden>
+        <div class="actions">
+          <button id="viewGallery">Gallery</button>
+          <button id="viewPlaces">Places</button>
+          <button id="wholeAlbum">Import album</button>
+        </div>
+        <div id="linkedAlbum" hidden>
+          <span id="linkStatus" class="hint" role="status"></span>
+          <button id="linkFolder">Link device folder</button>
+          <button id="scanFolder" hidden>Check now</button>
+          <button id="unlinkFolder" hidden>Unlink</button>
+        </div>
+      </div>
+      <div id="collectionBody"></div>
+    </section>
+    <section id="stats" class="hidden">
+      <div class="section-head">
+        <h1>Travel map</h1>
+        <div class="actions">
+          <select id="statsMode" aria-label="Travel mode"><option value="all">All travel</option></select>
+          <select id="statsYear" aria-label="Travel year"><option value="">All years</option></select>
+        </div>
+      </div>
+      <div id="mapStatus" role="status"></div>
+      <div id="statsContent" class="hidden">
+        <div class="map-hero">
+          <div class="map-copy">
+            <div id="mapLabel"></div>
+            <div id="distance" aria-live="polite"></div>
+            <div id="distanceNote"></div>
+            <div id="mapCounts"></div>
+            <button class="primary" id="playRecap"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></svg> Play recap</button>
+          </div>
+          <div class="map-area">
+            <canvas id="worldMap" tabindex="0" aria-label="Travel globe. Drag or use the arrow keys to rotate."></canvas>
+            <div class="zoom">
+              <button id="zoomIn" aria-label="Zoom in">+</button>
+              <button id="zoomOut" aria-label="Zoom out">−</button>
+              <button id="resetMap" aria-label="Reset globe"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#compass"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <section class="photo-places">
+          <div class="section-head"><h2>Photo places</h2><button id="heatToggle" aria-pressed="false">Show heat map</button></div>
+          <p id="heatSummary" class="hint"></p>
+          <div id="heatPlaces" class="actions"></div>
+          <a href="#places">Explore photo places →</a>
+        </section>
+        <section id="wrapped" aria-labelledby="wrappedTitle">
+          <div class="section-head">
+            <h2 id="wrappedTitle">Travel Wrapped</h2>
+            <div class="actions">
+              <button id="playMoments" class="primary">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3"/></svg>
+                Play moments
+              </button>
+              <button id="saveWrapped">Save poster</button>
+            </div>
+          </div>
+          <figure>
+            <canvas id="wrapCanvas" role="img" aria-describedby="wrapSummary"></canvas>
+            <figcaption class="hint" id="wrapSummary"></figcaption>
+          </figure>
+        </section>
+        <div class="stats-grid">
+          <article class="stats-card">
+            <h2>Home &amp; abroad</h2>
+            <label for="homeCountry">Home country</label>
+            <select id="homeCountry"></select>
+            <div id="abroadStats" aria-live="polite"></div>
+          </article>
+          <article class="stats-card">
+            <h2>Places visited</h2>
+            <div id="countryList"></div>
+          </article>
+        </div>
+        <article class="stats-card">
+          <h2>Journeys</h2>
+          <div id="journeyList"></div>
+          <div id="unmapped"></div>
+          <p class="hint">Distances are straight-line estimates between matched airports or cities. Trips without transit use GPS stops or cities in destination order. Country names alone add no distance.</p>
+        </article>
+        <p class="footnote">Map data from Natural Earth, OurAirports and <a href="https://www.geonames.org/" rel="noopener" target="_blank">GeoNames</a></p>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status"></div>
+
+  <dialog id="momentSetup" aria-labelledby="momentTitle">
+    <div class="dialog-head"><h2 id="momentTitle">Your moments</h2><button class="icon-btn" data-close aria-label="Close moments"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <div id="momentPhotos" aria-label="Selected highlights"></div>
+    <p class="hint" id="photoSummary" role="status"></p>
+    <h3>Choose a soundtrack</h3>
+    <div id="momentTracks"></div>
+    <p class="hint" id="mixReason"></p>
+    <p id="mixError" role="status"></p>
+    <button id="startMoments" class="primary">Play my 24-second recap</button>
+    <button id="openTaste">Music profile</button>
+  </dialog>
+
+  <dialog id="recap" aria-label="Travel recap">
+    <div class="story">
+      <button class="icon-btn" data-close aria-label="Close recap"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button>
+      <input type="range" id="storyPosition" aria-label="Replay position" min="0" step="any">
+      <canvas id="storyCanvas" width="900" height="1600" aria-label="Animated travel recap"></canvas>
+      <div class="story-controls">
+        <button id="prevLeg" aria-label="Previous journey">‹</button>
+        <button id="pauseRecap">Pause</button>
+        <button id="nextLeg" aria-label="Next journey">›</button>
+        <button id="saveCard">Save card</button>
+        <button id="saveMovie">Save video</button>
+      </div>
+      <div id="movieStatus" role="status"></div>
+    </div>
+  </dialog>
+
+  <dialog id="tripEditor" aria-labelledby="tripEditorTitle">
+    <div class="dialog-head"><h2 id="tripEditorTitle">New trip</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <form id="tripDetailsForm">
+      <label for="tripNameInput">Trip name</label>
+      <input id="tripNameInput" autocomplete="off" placeholder="e.g. Summer in Spain" required maxlength="120" autofocus>
+      <div class="field-row">
+        <label>Start date<input id="tripStartDate" type="date"></label>
+        <label>End date<input id="tripEndDate" type="date"></label>
+      </div>
+      <span class="field-label">Destinations</span>
+      <div id="tripDestinations"></div>
+      <div class="field-row">
+        <label>Currency<select id="tripCurrency"></select></label>
+        <label>Budget (optional)<input id="tripBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+      </div>
+      <details id="moreDetails">
+        <summary>Cover photo, companions &amp; trip type</summary>
+        <div class="stack">
+          <div class="actions">
+            <button type="button" data-file="coverInput"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#image-plus"/></svg> Cover photo</button>
+            <input id="coverInput" type="file" accept="image/*" hidden>
+            <button type="button" id="clearCover" class="hidden">Remove cover</button>
+          </div>
+          <img id="coverPreview" class="preview hidden" alt="Trip cover preview">
+          <span class="field-label">Traveling with</span>
+          <div id="tripCompanions"></div>
+          <span class="field-label">Trip type</span>
+          <div id="tripTypeSeg"></div>
+        </div>
+      </details>
+      <details id="privacy">
+        <summary id="privacyTitle">Privacy · Local only</summary>
+        <div class="stack">
+          <div id="tripSyncSeg"></div>
+          <p class="hint" id="syncStatus"></p>
+          <div id="syncPassphraseSetup" class="hidden stack">
+            <p class="hint">Set a passphrase of at least 8 characters. Keep it safe. There is no password reset.</p>
+            <input id="syncPassphraseInput" type="password" placeholder="Sync passphrase" autocomplete="new-password">
+            <input id="syncPassphraseConfirm" type="password" placeholder="Confirm passphrase" autocomplete="new-password">
+          </div>
+          <div id="syncUnlockPrompt" class="hidden stack">
+            <input id="syncUnlockInput" type="password" placeholder="Sync passphrase" autocomplete="current-password">
+          </div>
+        </div>
+      </details>
+      <div class="form-foot">
+        <button type="button" id="deleteTrip" class="danger"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#trash-2"/></svg> Delete trip</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" id="saveTrip" class="primary">Create trip</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="receivedAlbum" aria-labelledby="receivedTitle">
+    <form method="dialog">
+      <h2 id="receivedTitle">Shared photos</h2>
+      <p class="hint">Choose a trip to review these photos. Only new photos will be imported.</p>
+      <label>Destination<select id="receivedTrip"></select></label>
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button class="primary" value="review">Review photos</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="entryEditor" aria-labelledby="entryEditorTitle">
+    <div class="dialog-head"><h2 id="entryEditorTitle">Add entry</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+      <div class="entry-tabs" id="entryTabs">
+        <button type="button" class="tab-btn" data-tab="activity"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#map-pin"/></svg> Visit</button>
+        <button type="button" class="tab-btn" data-tab="transit"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#plane"/></svg> Transit</button>
+        <button type="button" class="tab-btn" data-tab="local"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#car"/></svg> Local</button>
+        <button type="button" class="tab-btn" data-tab="stay"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#bed-double"/></svg> Lodging</button>
+        <button type="button" class="tab-btn" data-tab="autofill"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#sparkles"/></svg> Auto-fill</button>
+      </div>
+
+      <form id="entryForm" class="entry-panel">
+        <label for="entryText">Place or notes</label>
+        <textarea id="entryText" placeholder="Where did you go?" rows="3"></textarea>
+        <div class="entry-controls">
+          <button type="button" data-file="photoInput"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#camera"/></svg> Photo</button>
+          <button type="button" data-file="capturePhoto">Camera</button>
+          <input id="capturePhoto" type="file" accept="image/*" capture="environment" hidden>
+          <input id="photoInput" type="file" accept="image/*" hidden />
+          <button type="button" id="gpsBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#map-pin"/></svg> Location</button>
+        </div>
+        <label id="captureLocation"><input type="checkbox" id="tagNewPhoto"> Use my location when taking a new photo</label>
+        <button id="clearPhoto" type="button" class="hidden">Remove photo</button>
+        <img alt="Activity preview" id="photoPreview" class="hidden" />
+        <div id="gpsStatus" role="status"></div>
+        <details id="manualPlace">
+          <summary>Choose a city instead</summary>
+          <label>Approximate location<input id="visitCity" autocomplete="off" placeholder="Search cities offline"></label>
+          <button type="button" id="setVisitCity">Use city center</button>
+        </details>
+        <label for="activityTime">Date and time</label>
+        <input id="activityTime" type="datetime-local" required />
+
+        <span class="field-label">Category</span>
+        <div id="activityCategory"></div>
+
+        <span class="field-label">Entry / ticket cost</span>
+        <div class="cost-field">
+          <input id="activityCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          <div id="activityCostChips"></div>
+        </div>
+
+        <span class="field-label">Time spent</span>
+        <div id="activityDuration"></div>
+
+        <span class="field-label">Your rating</span>
+        <div id="activityRating"></div>
+
+        <div class="entry-submit"><button type="submit" class="primary">Save entry</button></div>
+      </form>
+
+      <form id="transitForm" class="entry-panel hidden">
+        <span class="field-label">Mode of transport</span>
+        <div id="transitMode"></div>
+
+        <div class="field-row">
+          <div class="field-col">
+            <label for="transitCarrier">Carrier / operator</label>
+            <input id="transitCarrier" list="transitCarrierList" placeholder="e.g. ANA" />
+            <datalist id="transitCarrierList"></datalist>
+          </div>
+          <div class="field-col">
+            <label for="transitNumber">Flight / train no.</label>
+            <input id="transitNumber" placeholder="NH 175" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-col">
+            <label for="transitFrom">From</label>
+            <input id="transitFrom" required list="transitPlaceList" placeholder="City or airport code" />
+          </div>
+          <div class="field-col">
+            <label for="transitTo">To</label>
+            <input id="transitTo" required list="transitPlaceList" placeholder="City or airport code" />
+          </div>
+        </div>
+        <datalist id="transitPlaceList"></datalist>
+
+        <div class="field-row">
+          <div class="field-col">
+            <label for="transitDepart">Departs</label>
+            <input id="transitDepart" required type="datetime-local" />
+          </div>
+          <div class="field-col">
+            <label for="transitArrive">Arrives</label>
+            <input id="transitArrive" type="datetime-local" />
+          </div>
+        </div>
+
+        <div class="stack" id="fareFields">
+          <span class="field-label">Class / fare</span>
+          <div id="transitClass"></div>
+        </div>
+
+        <span class="field-label">Cost</span>
+        <div class="cost-field">
+            <input id="transitCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          <div id="transitCostChips"></div>
+        </div>
+
+        <label for="transitBookingRef">Booking reference (optional)</label>
+        <input id="transitBookingRef" placeholder="PNR / confirmation code" />
+
+        <label for="transitNote">Note (optional)</label>
+        <input id="transitNote" placeholder="Anything worth remembering" />
+
+        <div class="entry-submit"><button type="submit" class="primary">Add transit</button></div>
+      </form>
+
+      <form id="localForm" class="entry-panel hidden">
+        <span class="field-label">Transport type</span>
+        <div id="localMode"></div>
+        <div class="field-row">
+          <label>From (optional)<input id="localFrom" placeholder="City or stop"></label>
+          <label>To (optional)<input id="localTo" placeholder="City or stop"></label>
+        </div>
+        <label for="localTime">Date and time</label>
+        <input id="localTime" type="datetime-local" required />
+
+        <span class="field-label">Cost</span>
+        <div class="cost-field">
+          <input id="localCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          <div id="localCostChips"></div>
+        </div>
+
+        <div class="entry-submit"><button type="submit" class="primary">Add ride</button></div>
+      </form>
+
+      <form id="stayForm" class="entry-panel hidden">
+        <label for="stayName">Property name</label>
+        <input id="stayName" required list="stayNameList" placeholder="Hotel / stay name" />
+        <datalist id="stayNameList"></datalist>
+
+        <div class="field-row">
+          <div class="field-col">
+            <label for="stayCheckIn">Check-in</label>
+            <input id="stayCheckIn" required type="date" />
+          </div>
+          <div class="field-col">
+            <label for="stayCheckOut">Check-out</label>
+            <input id="stayCheckOut" type="date" />
+          </div>
+        </div>
+
+        <span class="field-label">Room type</span>
+        <div id="stayRoomType"></div>
+
+        <span class="field-label">Cost</span>
+        <div class="field-row">
+          <div class="cost-field" style="flex:1">
+            <input id="stayCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          </div>
+          <div id="stayCostMode"></div>
+        </div>
+
+        <label for="stayPhone">Contact number (optional)</label>
+        <input id="stayPhone" type="tel" placeholder="+1 555 0100" />
+
+        <div class="entry-controls">
+          <button type="button" id="stayGpsBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#map-pin"/></svg> Location</button>
+        </div>
+        <div id="stayGpsStatus" role="status"></div>
+
+        <span class="field-label">Amenities</span>
+        <div id="stayAmenities"></div>
+
+        <span class="field-label">Booking platform</span>
+        <div id="stayPlatform"></div>
+
+        <span class="field-label">Your rating</span>
+        <div id="stayRating"></div>
+
+        <div class="entry-submit"><button type="submit" class="primary">Add stay</button></div>
+      </form>
+
+      <div id="autofillPanel" class="entry-panel hidden">
+        <div id="albumNameField" hidden><label>Trip name<input id="albumName" maxlength="120" placeholder="Name this trip"></label>
+        <label>Currency<select id="albumCurrency"></select></label></div>
+        <p class="hint" id="photoHelp">Select photos from an album. Import again to add new photos to this trip. Dates and locations are read on this device.</p>
+        <button type="button" id="googleAlbum" hidden>Open Google Photos</button>
+        <button type="button" data-file="autofillInput"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#images"/></svg> Photos &amp; Google Photos</button>
+        <details id="albumOptions">
+          <summary>Import an entire album</summary>
+          <p id="shareAlbumHint" hidden>In Google Photos, open your album, select the images and choose Share → Travel Logbook. Share photos, not a link. Google Photos may omit GPS and doesn't send future additions.</p>
+          <p>For automatic updates, use Link device folder in a saved trip’s Photos tab on Android or a supported browser. For a one-time import, choose a folder or Google Photos ZIP. Takeout JSON files can restore missing GPS and dates.</p>
+          <button type="button" data-file="albumZip">Choose album ZIP</button>
+          <button type="button" data-file="albumFolder">Choose album folder</button>
+          <input type="file" id="albumZip" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+          <input type="file" id="albumFolder" webkitdirectory multiple hidden>
+        </details>
+        <button type="button" data-file="driveImages">Google Drive / Files</button>
+        <input id="driveImages" type="file" accept="image/*,application/json,.json" multiple hidden>
+        <label id="missingDateField" hidden>Date for photos without a capture time<input id="missingDate" type="date"></label>
+        <label>Photo quality<select id="imageQuality"><option value="compact">Compact · all photos</option><option value="original">Original JPEG, PNG and WebP · larger backups</option></select></label>
+        <input id="autofillInput" type="file" accept="image/*" multiple hidden />
+
+        <p class="field-label">Or choose a Google Maps Timeline export, Takeout location history, or Google Photos metadata files (.json).</p>
+        <button type="button" data-file="locationHistoryInput"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#map-pin"/></svg> Choose Google data</button>
+        <input id="locationHistoryInput" type="file" accept=".json,application/json" multiple hidden />
+        <div id="importDates" class="hidden">
+          <label>From<input type="date" id="importStart"></label>
+          <label>Through<input type="date" id="importEnd"></label>
+          <label class="import-wide">Create<select id="importStyle"><option value="visits">Visits only</option><option value="journeys">Visits + suggested journeys and stays</option></select></label>
+          <label id="journeyMode">For journeys without a mode<select id="importMode"></select></label>
+        </div>
+        <div id="autofillStatus" role="status"></div>
+        <div id="autofillPreview"></div>
+        <button type="button" id="autofillImportBtn" class="primary hidden">Import Draft Itinerary</button>
+      </div>
+  </dialog>
+
+  <dialog id="appearance" aria-labelledby="lookTitle">
+    <div class="dialog-head"><h2 id="lookTitle">Appearance</h2><button class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <div class="tone-options" role="group" aria-label="Brightness">
+      <button data-look="mode" value="light">Light</button><button data-look="mode" value="dark">Dark</button><button data-look="mode" value="system">System</button>
+    </div>
+    <div class="appearance-effects">
+      <button data-look="glass" value="true">Liquid glass</button>
+      <button data-look="dots" value="true">Dot grid</button>
+    </div>
+    <h3>Colour palette</h3>
+    <div id="paletteGrid" role="group" aria-label="Colour palette"></div>
+  </dialog>
+  <dialog id="installDialog" aria-labelledby="installTitle">
+    <div class="dialog-head">
+      <h2 id="installTitle">Install Travel Logbook</h2>
+      <button class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button>
+    </div>
+    <div class="install-intro">
+      <img src="icons/icon-192.png" width="52" height="52" alt="">
+      <p>Open your journal from the home screen and use it offline on your next trip.</p>
+    </div>
+    <section id="androidDownload" hidden>
+      <a id="downloadApk" href="./downloads/Travel-Logbook.apk" download="Travel-Logbook.apk">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        Download Android APK
+      </a>
+      <p id="apkVersion" aria-live="polite">Latest signed Android release</p>
+      <p>Open the file on Android. Keep the existing app installed to retain your trips. Future updates appear in Travel Logbook.</p>
+    </section>
+    <button id="installNative" hidden>Install web app</button>
+    <div id="installPhone" hidden>
+      <img src="assets/install-qr.png" width="172" height="172" alt="QR code for the Travel Logbook install page">
+      <div>
+        <h3>Get it on your phone</h3>
+        <p>Scan with your phone’s camera to open the install guide.</p>
+      </div>
+    </div>
+    <button id="copyInstallLink">Copy install link</button>
+    <p id="installMessage" role="status"></p>
+    <details id="appleGuide">
+      <summary>iPhone or iPad</summary>
+      <ol>
+        <li>Open this page in <strong>Safari</strong>. Tap <strong>Share</strong> in the toolbar or page menu.</li>
+        <li>Scroll to <strong>Add to Home Screen</strong>. If it’s missing, check <strong>Edit Actions</strong>.</li>
+        <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+      </ol>
+    </details>
+    <details id="androidGuide">
+      <summary>Android web app</summary>
+      <ol>
+        <li>Open this page in <strong>Chrome</strong>. Tap the <strong>⋮</strong> menu.</li>
+        <li>Choose <strong>Install and create shortcut</strong> or <strong>Add to Home screen</strong>.</li>
+        <li>Select <strong>Install</strong> and confirm.</li>
+      </ol>
+    </details>
+    <p class="hint">Open the app online once before going offline. Trips are saved locally. To move a trip, use <strong>Back up trip</strong> and <strong>Import trip</strong>.</p>
+  </dialog>
+
+  <dialog id="settingsPanel" aria-labelledby="settingsPanelTitle">
+    <div class="dialog-head"><h2 id="settingsPanelTitle">Settings</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <section id="appUpdates" hidden>
+      <h3>App updates</h3>
+      <p class="hint" id="updateSummary" role="status"></p>
+      <button id="checkUpdates">Check for updates</button>
+    </section>
+    <button id="profileToggle" class="profile-link"><span id="profileInitial" aria-hidden="true">♪</span><span><strong id="profileLabel">Travel profile</strong><small>Personalize your music and moments</small></span><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-right"/></svg></button>
+    <h3>Google Drive</h3>
+    <p class="hint">Use your device’s file picker to save and restore trip backups. Choose a private folder in Drive. Each backup includes photos, notes, costs and locations.</p>
+    <button data-file="backupInput">Restore from Drive or Files</button>
+    <button id="clearSettings" hidden>Clear old GitHub credentials</button>
+    <details><summary>Advanced · encrypted sync</summary>
+    <p class="hint">Set the endpoint for encrypted backups here. Enable sync separately in each trip’s privacy settings.</p>
+    <form id="syncConfigForm">
+      <input id="syncWorkerUrl" type="url" placeholder="https://your-worker.example.workers.dev" />
+      <button type="submit" class="primary">Save endpoint</button>
+      <div id="syncConfigStatus" role="status"></div>
+    </form></details>
+  </dialog>
+
+  <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+    <div class="dialog-head"><h2 id="shareDialogTitle">Share &amp; export</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <p class="hint">Exports can include photos, costs, names and exact locations. Share only with people you trust.</p>
+    <div class="stack">
+      <button id="publishBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#file-text"/></svg> Download journal (.html)</button>
+      <button id="publishCsvBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#file-spreadsheet"/></svg> Download spreadsheet (.csv)</button>
+      <button id="backupBtn"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#file-json"/></svg> Back up trip (.json)</button>
+      <button id="driveBackup" class="primary"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#cloud"/></svg> Back up to Google Drive</button>
+      <p class="hint" id="driveHelp"></p>
+      <div id="publishStatus" role="status"></div>
+    </div>
+  </dialog>
+
+  <dialog id="importDialog" aria-labelledby="importDialogTitle">
+    <div class="dialog-head"><h2 id="importDialogTitle">Import trip</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <div class="stack">
+      <p class="hint">Choose a Travel Logbook JSON backup to restore as a new, local trip. Existing trips will stay unchanged.</p>
+      <button data-file="backupInput"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#upload"/></svg> Restore from Drive or Files</button>
+      <input id="backupInput" type="file" accept=".json,application/json" hidden>
+      <button id="newAlbum" class="primary">Create trip from photos</button>
+      <p class="hint">Select an album in Google Photos, images from Drive, or Google Takeout files. Review dates and locations before saving.</p>
+    </div>
+  </dialog>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <div class="dialog-head"><h2 id="deleteTitle">Delete trip</h2><button class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <p id="deleteInfo"></p>
+    <div class="stack" id="deleteChoices">
+      <button data-delete="local">Delete from this device only</button>
+      <button data-delete="backup">Back up to Drive, then remove locally</button>
+      <button data-delete="remote">Delete cloud copy only</button>
+      <button class="danger" data-delete="all">Delete everywhere</button>
+    </div>
+    <p id="deleteScope" class="hint"></p>
+    <p id="deleteStatus" role="status"></p>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmDialogTitle">
+    <div class="dialog-head"><h2 id="confirmDialogTitle">Confirm</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <p id="confirmText"></p>
+    <label id="confirmNameLabel" hidden>Type <strong id="confirmNameTarget"></strong> to confirm
+      <input id="confirmName" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <form method="dialog" class="form-foot">
+      <button value="cancel" autofocus>Cancel</button>
+      <button class="primary" id="confirmOk" value="ok"></button>
+    </form>
+  </dialog>
+
+  <dialog id="photoDialog" aria-labelledby="photoDialogTitle">
+    <div class="dialog-head"><h2 id="photoDialogTitle">Photo</h2><button type="button" class="icon-btn" aria-label="Close" data-close><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <img id="fullPhoto" alt="" draggable="false">
+    <div id="photoControls" class="hidden">
+      <button class="icon-btn" id="prevPhoto" aria-label="Previous photo"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-left"/></svg></button>
+      <span role="status" id="photoPosition"></span>
+      <button class="icon-btn" id="nextPhoto" aria-label="Next photo"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#arrow-right"/></svg></button>
+    </div>
+    <p id="photoCaption"></p>
+  </dialog>
+
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <div class="dialog-head"><h2 id="profileTitle">Account</h2><button class="icon-btn" data-close aria-label="Close profile"><svg class="icon" aria-hidden="true"><use href="icons/sprite.svg#x"/></svg></button></div>
+    <p class="hint" id="profileIdentity">Local profile on this device</p>
+    <div id="accountActions">
+      <details id="signInOptions">
+        <summary>Sign in or create a profile</summary>
+        <label id="profileSourceLabel" hidden>Profile type<select id="profileSource">
+          <option value="cloud">Online account</option>
+          <option value="device">This device only</option>
+        </select></label>
+        <p class="hint" id="accountScope"></p>
+        <div id="googleLogin" hidden></div>
+
+        <form id="loginForm">
+          <label>Email<input type="email" id="profileEmail" autocomplete="username" required maxlength="254"></label>
+          <label>Password<input type="password" id="profilePassword" autocomplete="current-password" required maxlength="256"></label>
+          <div class="actions">
+            <button class="primary" type="submit" value="login">Sign in</button>
+            <button type="submit" value="create">Create profile</button>
+          </div>
+          <button type="button" id="resetPassword" hidden>Reset password</button>
+        </form>
+      </details>
+      <div id="signedInActions" class="actions" hidden>
+        <button id="profileSignOut">Sign out</button>
+        <button id="deleteProfile" class="danger">Delete profile</button>
+      </div>
+      <p id="accountError" role="status"></p>
+      <p class="hint">Profiles personalize recaps. Everyone using this app on this device can still see the same trips.</p>
+    </div>
+    <form id="tasteForm">
+      <label>First name in recaps<input id="tasteName" maxlength="24" placeholder="Optional" autocomplete="given-name"></label>
+      <label>Favorite sound<select id="tasteStyle">
+        <option value="auto">Choose from my trips and recent picks</option>
+        <option value="coast">Acoustic · Coast Road</option>
+        <option value="pulse">Electronic · Open Sky</option>
+        <option value="metro">Lo-fi · Last Train</option>
+        <option value="silent">No music</option>
+      </select></label>
+      <p class="hint">Music picks and trips stay on this device. Your name appears on the recap and in saved videos.</p>
+      <button type="submit" class="primary">Save profile</button>
+      <button type="button" id="resetTaste">Forget listening history</button>
+      <p role="status" class="hint" id="tasteStatus"></p>
+    </form>
+  </dialog>
+
+  <dialog id="updateDialog" aria-labelledby="updateTitle" aria-describedby="updateVersion updateHelp">
+    <div class="install-intro">
+      <img src="icons/icon-192.png" width="52" height="52" alt="">
+      <div>
+        <h2 id="updateTitle">Update available</h2>
+        <p id="updateVersion"></p>
+      </div>
+    </div>
+    <p class="hint" id="updateHelp">Update Travel Logbook in place to keep your trips. If Android asks, enable <strong>Allow from this source</strong> for Travel Logbook, then go back and confirm the update.</p>
+    <progress id="updateProgress" aria-label="Update download" max="100" value="0" hidden></progress>
+    <p id="updateStatus" role="status"></p>
+    <div class="actions">
+      <button id="updateLater" autofocus>Later</button>
+      <button id="updateNow" class="primary">Update now</button>
+    </div>
+  </dialog>
+
+  <script src="js/native.js"></script>
+  <script src="js/install.js"></script>
+  <script src="js/vendor/dexie.min.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/recent.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/crypto.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/exif.js"></script>
+  <script src="js/cluster.js"></script>
+  <script src="js/location-history.js"></script>
+  <script src="js/csv-export.js"></script>
+  <script src="js/publish.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/tags.js"></script>
+  <script src="js/planner.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/places.js"></script>
+  <script src="js/archive.js"></script>
+  <script src="js/album.js"></script>
+  <script src="js/album-links.js"></script>
+  <script src="js/entries.js"></script>
+  <script src="js/vendor/geo.min.js"></script>
+  <script src="js/travel.js"></script>
+  <script src="js/globe.js"></script>
+  <script src="js/wrapped.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/moments.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/updates.js"></script>
+</body>
+</html>

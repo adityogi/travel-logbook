@@ -1,0 +1,21 @@
+.DS_Store
+.claude/
+
+# Trip data exports (personal travel/location data — never belongs in the repo)
+*.csv
+*.logbook.json
+
+# Native builds and local signing material
+dist/
+node_modules/
+.github/mobile/www/
+.github/mobile/android/
+.github/mobile/ios/
+*.jks
+*.p12
+*.keystore
+*.mobileprovision
+firebase-debug*.log
+
+# Local source checkpoints
+/travel-logbook-*.zip
